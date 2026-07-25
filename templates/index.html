@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>CipherSafe — SOC Toolkit</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+<style>
+.tabs{display:flex;gap:6px;margin-bottom:18px;flex-wrap:wrap;}
+.tab{padding:9px 16px;border:1px solid var(--ink);font-family:var(--mono);font-size:12px;cursor:pointer;background:var(--paper);color:var(--ink-soft);}
+.tab.active{background:var(--ink);color:var(--card);font-weight:bold;}
+.mode-toggle{display:flex;border:1px solid var(--ink);}
+.mode-toggle a{flex:1;text-align:center;padding:10px;font-family:var(--mono);font-size:13px;cursor:pointer;background:var(--paper);color:var(--ink);text-decoration:none;}
+.mode-toggle a.active{background:var(--ink);color:var(--card);font-weight:bold;}
+.pubkey{font-family:var(--mono);font-size:10px;background:var(--paper);border:1px solid var(--line);padding:10px;white-space:pre-wrap;word-break:break-all;max-height:120px;overflow-y:auto;margin-top:10px;}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="brand">SEC-TOOLKIT / <b>ciphersafe</b></div>
+  <div class="status">CAESAR · VIGENÈRE · AES-256 · RSA-2048</div>
+</div>
+<div class="wrap">
+  <h1>CipherSafe</h1>
+  <div class="sub">Two classical ciphers for comparison, and two real modern algorithms — AES-256-GCM (symmetric) and RSA-2048-OAEP (asymmetric, with a real keypair generated for this session).</div>
+
+  <form method="POST">
+    <div class="panel">
+      <div class="tabs">
+        <input type="hidden" name="algorithm" id="algField" value="{{ algorithm }}">
+        <div class="tab {{ 'active' if algorithm=='caesar' }}" onclick="setAlg('caesar')">Caesar<br><small style="opacity:.6;">classical</small></div>
+        <div class="tab {{ 'active' if algorithm=='vigenere' }}" onclick="setAlg('vigenere')">Vigenère<br><small style="opacity:.6;">classical</small></div>
+        <div class="tab {{ 'active' if algorithm=='aes' }}" onclick="setAlg('aes')">AES-256-GCM<br><small style="opacity:.6;">real, symmetric</small></div>
+        <div class="tab {{ 'active' if algorithm=='rsa' }}" onclick="setAlg('rsa')">RSA-2048-OAEP<br><small style="opacity:.6;">real, asymmetric</small></div>
+      </div>
+
+      <label>Text</label>
+      <textarea name="text" rows="3">{{ text }}</textarea>
+
+      <div class="row">
+        <div class="col">
+          <label>
+            {% if algorithm=='caesar' %}Shift (0–25)
+            {% elif algorithm=='vigenere' %}Keyword (letters only)
+            {% elif algorithm=='aes' %}Password
+            {% else %}RSA key (auto — this session's keypair is used automatically){% endif %}
+          </label>
+          {% if algorithm != 'rsa' %}
+          <input name="key" value="{{ key_input }}">
+          {% else %}
+          <input value="(session keypair — see public key below)" disabled>
+          {% endif %}
+        </div>
+        <div class="col">
+          <label>Operation</label>
+          <input type="hidden" name="mode" id="modeField" value="{{ mode }}">
+          <div class="mode-toggle">
+            <a class="{{ 'active' if mode=='enc' }}" onclick="setMode('enc')">Encrypt</a>
+            <a class="{{ 'active' if mode=='dec' }}" onclick="setMode('dec')">Decrypt</a>
+          </div>
+        </div>
+      </div>
+
+      <button type="submit">Run</button>
+
+      {% if error %}
+      <div class="flash" style="margin-top:16px;">{{ error }}</div>
+      {% endif %}
+
+      <label style="margin-top:16px;">Output</label>
+      <div class="output">{{ output or '—' }}</div>
+
+      {% if algorithm == 'rsa' %}
+      <label style="margin-top:16px;">This session's RSA public key (for reference)</label>
+      <div class="pubkey">{{ pub_pem }}</div>
+      {% endif %}
+    </div>
+  </form>
+
+  <div class="footer-note">
+    Caesar and Vigenère are trivially breakable (frequency analysis defeats both) — included for comparison, not real confidentiality.
+    AES key is derived from your password via scrypt. RSA-OAEP with a 2048-bit key can only encrypt short messages (~190 bytes) — that's a property of RSA, not a bug; in practice RSA encrypts a symmetric key, not the message itself.
+    The RSA keypair lives only in your browser session and is lost when the session ends.
+  </div>
+</div>
+
+<script>
+function setAlg(a){ document.getElementById('algField').value = a; document.querySelector('form').submit(); }
+function setMode(m){ document.getElementById('modeField').value = m; document.querySelector('form').submit(); }
+</script>
+</body>
+</html>
